@@ -30,6 +30,11 @@ extern "C" {
 #include "lvdocview.h"
 #include "lvimg.h"
 
+extern "C" void creKPStatsReset();
+extern "C" void creKPStatsSnapshot(double * out);
+extern "C" void creKPGlyphStatsReset();
+extern "C" void creKPGlyphStatsSnapshot(double * out);
+
 static void replaceColor( char * str, lUInt32 color ) {
 	// in line like "0 c #80000000",
 	// replace value of color
@@ -4307,6 +4312,36 @@ static int freeImage(lua_State *L) {
     return 0;
 }
 
+static int resetKPStats(lua_State *L) {
+    creKPStatsReset();
+    return 0;
+}
+
+static int resetKPGlyphStats(lua_State *L) {
+    creKPGlyphStatsReset();
+    return 0;
+}
+
+static int getKPStats(lua_State *L) {
+    double a[7] = {0};
+    double g[4] = {0};
+    creKPStatsSnapshot(a);
+    creKPGlyphStatsSnapshot(g);
+    lua_newtable(L);
+    lua_pushnumber(L, a[0]); lua_setfield(L, -2, "para_calls");
+    lua_pushnumber(L, a[1]); lua_setfield(L, -2, "build_calls");
+    lua_pushnumber(L, a[2]); lua_setfield(L, -2, "para_total_us");
+    lua_pushnumber(L, a[3]); lua_setfield(L, -2, "para_max_us");
+    lua_pushnumber(L, a[4]); lua_setfield(L, -2, "para_p95_us");
+    lua_pushnumber(L, a[5]); lua_setfield(L, -2, "para_p50_us");
+    lua_pushnumber(L, a[6]); lua_setfield(L, -2, "para_samples");
+    lua_pushnumber(L, g[0]); lua_setfield(L, -2, "exp_faces_created");
+    lua_pushnumber(L, g[1]); lua_setfield(L, -2, "exp_glyph_loads");
+    lua_pushnumber(L, g[2]); lua_setfield(L, -2, "exp_glyph_hits");
+    lua_pushnumber(L, g[3]); lua_setfield(L, -2, "lru_evictions");
+    return 1;
+}
+
 static int getBalancedHTML(lua_State *L) {
     size_t size;
     const char * data = (const char*)lua_tolstring(L, 1, &size);
@@ -4329,6 +4364,9 @@ static int setSkipTearDown(lua_State *L) {
 }
 
 static const struct luaL_Reg cre_func[] = {
+    {"resetKPStats", resetKPStats},
+    {"resetKPGlyphStats", resetKPGlyphStats},
+    {"getKPStats", getKPStats},
     {"initCache", initCache},
     {"initHyphDict", initHyphDict},
     {"newDocView", newDocView},
